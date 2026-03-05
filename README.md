@@ -21,10 +21,10 @@ We utilize a **4-Step Zero-Trust Workflow** that verifies **Location**, **Identi
 
 ## ⚙️ Key Features
 
-### 1. Dynamic "Time-Bomb" QR Engine ⏳
-The classroom screen displays a QR code that regenerates every **5-10 seconds**.
-* **Payload:** The QR contains encrypted JSON data: `{ "class_id": "CS101", "timestamp": "10:00:05", "hash": "..." }`.
-* **Security:** Since the code changes constantly, a photo sent to a friend will be expired by the time they try to scan it.
+### 1. Session-Scoped QR Engine 🔐
+The classroom screen displays a unique QR code generated at the start of each class session. It remains stable for the duration of the grace period, then expires permanently when the session closes.
+* **Payload:** The QR contains a cryptographically signed token: `{ "class_id": "CS101", "room_id": "LH-A", "session_date": "...", "grace_period_end": "...", "session_token": "a7f3...c291" }`.
+* **Security:** The token is unique per session and single-use per student. A screenshot forwarded to a friend is useless — scanning the QR alone is not attendance. A live selfie matching the claimed Roll Number is required to complete the submission. The QR changes every session, not every few seconds — that is the right boundary.
 
 ### 2. Session-Based Granularity 🏫
 Attendance is **not** daily; it is **per-class**.
@@ -52,8 +52,8 @@ Instead of searching a database of 10,000 faces (which is slow and error-prone),
 ## 📱 User Journey (The Workflow)
 
 ### Step 1: The Handshake (Location Proof)
-Student scans the Dynamic QR on the projector screen.
-* *Validation:* App checks if the QR timestamp is fresh. If the code is old, scanning fails.
+Student scans the Session QR on the classroom screen.
+* *Validation:* App reads the signed session token. If the session has expired (grace period closed), scanning is rejected server-side.
 
 ### Step 2: Identity Claim
 Student enters their Roll Number (e.g., `2024001`).
@@ -86,7 +86,7 @@ While marking attendance is offline, students can view their stats when they reg
 
 1.  **No Local Storage:** We never store the student's biometric template on their phone. If the phone is stolen, the data is safe.
 2.  **Anti-Spoof:** The AI analyzes depth and micro-movements to reject printed photos or video replays.
-3.  **Time-Fencing:** QRs expire in seconds.
+3.  **Time-Fencing:** QR session tokens expire when the grace period closes. Each token is unique per session and single-use per student — a forwarded screenshot grants nothing without a matching live face.
 4.  **Geo-Fencing (Optional):** App can cross-reference GPS data to ensure the device is physically within the campus bounds.
 
 ## 🔮 Future Roadmap
